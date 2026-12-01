@@ -94,5 +94,16 @@ def create_entry(module: str, payload: EntryPayload) -> ActionResult:
 @router.post("/{module}/{entry_id}/actions", response_model=ActionResult)
 def run_action(module: str, entry_id: int, payload: ActionPayload) -> ActionResult:
     service = require_service(module)
-    entry, message = service.run_action(entry_id, payload.action.strip())
-    return ActionResult(ok=entry is not None, message=message, entry=entry)
+    values = dict(payload.values)
+    if payload.remark:
+        values.setdefault("remark", payload.remark)
+    entry, message = service.run_action(entry_id, payload.action.strip(), values)
+    ok = entry is not None
+    if ok and "id" not in entry:
+        # 批量动作返回的是批次详情而不是单条记录：批次放进 detail，
+        # entry 仍然回填发起动作的那条记录，保持接口契约一致。
+        detail = {"batch": entry}
+        entry = service.get_entry(entry_id)
+    else:
+        detail = service.extra_payload(entry, payload.action.strip()) if entry is not None else {}
+    return ActionResult(ok=ok, message=message, entry=entry, detail=detail)

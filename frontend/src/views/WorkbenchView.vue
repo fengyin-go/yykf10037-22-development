@@ -37,6 +37,9 @@
       <button class="btn ghost" data-testid="reset" type="button" @click="resetFilters">重置条件</button>
     </form>
 
+    <SegmentReviewPanel v-if="meta.key === 'patrol'" ref="modulePanel" />
+    <DispatchCheckPanel v-else-if="meta.key === 'transport'" ref="modulePanel" />
+
     <table class="data-table">
       <thead>
         <tr>
@@ -104,9 +107,12 @@ import {
   runAction as applyAction,
 } from '@/api/backend-service'
 import type { EntryRow } from '@/data/types'
+import SegmentReviewPanel from '@/views/patrol/SegmentReviewPanel.vue'
+import DispatchCheckPanel from '@/views/transport/DispatchCheckPanel.vue'
 
 const props = defineProps<{ moduleKey: string }>()
 const meta = moduleMeta(props.moduleKey)
+const modulePanel = ref<{ reload: () => Promise<void> } | null>(null)
 const rows = ref<EntryRow[]>([])
 const total = ref(0)
 const errorMessage = ref('')
@@ -171,6 +177,7 @@ async function runAction(action: string, row: EntryRow) {
     const result = await applyAction(meta.key, Number(row.id), action)
     if (!result.ok) throw new Error(result.message)
     await reload()
+    await modulePanel.value?.reload()
   } catch (error) {
     errorMessage.value = error instanceof Error ? error.message : '操作失败'
   }

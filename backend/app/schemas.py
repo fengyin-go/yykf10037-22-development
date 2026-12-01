@@ -19,6 +19,8 @@ class ActionResult(BaseModel):
     ok: bool
     message: str
     entry: dict[str, Any] | None = None
+    # 动作的附加信息：路段复查批次、核查联、发车核验明细等。
+    detail: dict[str, Any] = Field(default_factory=dict)
 
 
 class EntryPayload(BaseModel):
@@ -29,3 +31,5 @@ class EntryPayload(BaseModel):
 class ActionPayload(BaseModel):
     action: str
     remark: str | None = None
+    # 动作参数：patrol_ids / segments / results / 现场结果 / 通行路线 等。
+    values: dict[str, Any] = Field(default_factory=dict)
